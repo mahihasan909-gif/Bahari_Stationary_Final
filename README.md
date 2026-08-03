@@ -1,47 +1,43 @@
-# Bahari Stationary - Full Stack
+# Bahari Stationary
 
-This project contains a React Frontend and a Node.js/Express Backend.
+Stationery e-commerce site: HTML/CSS/vanilla JavaScript frontend (Blade + Tailwind CDN) on a Laravel/PHP backend, with MySQL as the primary database and MongoDB for product reviews and order activity logs.
 
-## 1. Frontend (Browser Preview)
-The frontend is currently running in the browser using a **Mock Database Service** (`services/mockDatabase.ts`). This allows you to test the UI, checkout flow, and admin dashboard without setting up a server.
+## Stack
 
-## 2. Backend (Node.js + MongoDB)
-The backend code is located in the `backend/` folder. It provides a real REST API connected to MongoDB.
+- **Backend**: Laravel 12 (PHP 8.2), session-based auth
+- **Frontend**: Blade templates + vanilla JavaScript, Tailwind CSS via CDN, Chart.js (admin revenue chart), jsPDF (invoice download)
+- **Database**: MySQL/MariaDB (users, products, orders, order_items, coupons, favorites) + MongoDB (reviews, order_activity_logs) via `mongodb/laravel-mongodb`
+- **AI**: Google Gemini (admin product description/image generation, customer AI-assisted search) — optional, degrades gracefully without an API key
 
-### Setup Instructions
+## Setup (XAMPP)
 
-1.  **Navigate to backend folder:**
-    ```bash
-    cd backend
-    ```
+1. Install [XAMPP](https://www.apachefriends.org/) (PHP 8.2+, MySQL/MariaDB) and [Composer](https://getcomposer.org/).
+2. Install MongoDB Community Server and the `mongodb` PHP extension (`php_mongodb.dll` for your PHP version, enabled via `extension=mongodb` in `php.ini`).
+3. Start XAMPP's MySQL (and MongoDB, e.g. via its Windows service).
+4. Copy `.env.example` to `.env` if it doesn't exist, and adjust `DB_*`, `MONGODB_*` as needed. Optionally set `GEMINI_API_KEY` to enable AI features.
+5. Create the MySQL database: `bahari_stationary` (via phpMyAdmin or `mysql -u root -e "CREATE DATABASE bahari_stationary"`).
+6. Install dependencies and set up the app:
+   ```
+   composer install
+   php artisan key:generate
+   php artisan migrate --seed
+   ```
+7. Run the app: `php artisan serve` (defaults to http://localhost:8000).
 
-2.  **Install Dependencies:**
-    ```bash
-    npm install
-    ```
+## Seeded accounts
 
-3.  **Database Configuration:**
-    Ensure you have MongoDB installed locally or use MongoDB Atlas.
-    Create a `.env` file in `backend/` if needed, or default settings will use `mongodb://localhost:27017/bahari`.
+- **Admin**: `admin@bahari.com` / `password` (configurable via `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `.env`, re-seed with `php artisan db:seed --class=UserSeeder`)
+- Customers register via the normal `/login` page ("Sign up" link).
 
-4.  **Run Server:**
-    ```bash
-    npm start
-    ```
-    The server will start on `http://localhost:5000`.
+Admin accounts cannot self-register — only an existing admin can promote another user via the Users tab in the admin dashboard.
 
-### Connecting Frontend to Real Backend
+## Project layout
 
-1.  Open `services/api.ts`.
-2.  Change line 6:
-    ```typescript
-    const USE_REAL_BACKEND = true; 
-    ```
-3.  Ensure your Node.js server is running on port 5000.
-4.  The frontend will now fetch data from your real MongoDB database instead of the mock LocalStorage.
-
-## Features Implemented
-- **User Auth:** Login/Register with JSON Web Tokens (JWT structure prepared).
-- **Products:** CRUD operations, Stock Management.
-- **Orders:** Order creation, status updates, inventory deduction.
-- **Coupons:** Discount management.
+- `routes/web.php` — page routes (Blade views)
+- `routes/api.php` — JSON API routes, mounted under `/api` from `web.php` (session-authenticated, not stateless)
+- `app/Http/Controllers` — page + API controllers
+- `app/Models` — Eloquent models (MySQL); `app/Models/Mongo` — MongoDB models (reviews, order activity logs)
+- `resources/views` — Blade templates (`layouts`, `auth`, `store`, `admin`)
+- `public/js` — vanilla JS powering each page (cart, product list/details, admin dashboard, etc.)
+- `database/seeders` — seed data (admin user, 25 catalog products, starter coupons)
+- `public/images/products` — product photos, organized by category
